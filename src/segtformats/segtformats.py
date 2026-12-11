@@ -748,17 +748,21 @@ def flatten_segmentation_dict( segmentation_dict: dict ) -> dict:
     }
 
 
-def line_dicts_from_segmentation_dict( segmentation_dict: dict, by_reference=False ) -> list[dict]:
+def line_dicts_from_segmentation_dict( segmentation_dict: dict, by_reference=False, sorted_by_region=False ) -> list[dict]:
     """From a segmentation dictionary, return a list of all line dictionaries.
+    This is a recursive function, that treats the segmentation dictionary as just another region, to
+    encompass the case where the lines are top-level elements.
 
     Args:
         segmentation_dict (dict): a dictionary, typically constructed from a JSON file. The 'lines' entry is either
         top-level key, or nested in a region or subregion.
         by_reference (bool): False by default, i.e. return a copy of the objects; otherwise, return actual references.
+        sorted_by_region (bool): It true, lines subsets are ordered depending on their parent region's center.
     Returns:
         list[dict]: a list of dictionaries; each line stores the id(s) of its containing region(s), the innermost first.
     """
     def get_lines_from_region( reg, parent_region_stack ):
+        # recursion on the stack of region ancestors
         subregion_lines = []
         if 'lines' in reg:
             for l in reg['lines']:
@@ -766,9 +770,27 @@ def line_dicts_from_segmentation_dict( segmentation_dict: dict, by_reference=Fal
         subregion_lines = list(itertools.chain.from_iterable([ get_lines_from_region( inner_reg, [inner_reg['id']] + parent_region_stack ) for inner_reg in reg['regions']])) if 'regions' in reg else []
         return (reg['lines'] if 'lines' in reg else []) + subregion_lines
     if by_reference:
-        return get_lines_from_region( segmentation_dict, [] )
-    return get_lines_from_region( copy.deepcopy(segmentation_dict), [] )
+        line_sequence = get_lines_from_region( segmentation_dict, [] )
+    else:
+        line_sequence = get_lines_from_region( copy.deepcopy(segmentation_dict), [] )
+    
+    if sorted_by_region:
+        region_id_to_region = {}
+        def walk_regions( segtree, region_map ):
+            if not 'regions' in segtree:
+                return
+            for r in segtree['regions']:
+                region_map[r['id']]=r
+        walk_regions( segmentation_dict, region_id_to_region )
 
+        def region_center( r_id ):
+            r = region_id_to_region[r_id]
+            # y first (most likely reading order)
+            return np.array( r['coords'] ).mean(axis=0).astype(int).tolist()[::-1]
+        #print([(r['id'],region_center(r['id'])) for r in sorted( segmentation_dict['regions'], key=lambda r: region_center(r['id'])) ])
+
+        return sorted( line_sequence, key=lambda l: region_center(l['parents'][0]))
+    return  line_sequence
 
 
 def region_dicts_from_segmentation_dict( segmentation_dict: dict ) -> list[dict]:
