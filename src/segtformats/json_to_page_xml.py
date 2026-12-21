@@ -38,8 +38,13 @@ def main():
         file_path=Path( file_path )
         xml_path = file_path.with_suffix('.xml')
 
+        segformat = sgf.get_format( file_path )
+
+        if segformat != sgf.SegFormat.JSON:
+            logger.warning(f"Input file {file_path} is not a valid JSON segmentation file. Skipping.")
+            continue
         with open( file_path, 'r') as json_if:
-            logger.warning( file_path )
+            logger.info( file_path )
             segdict = json.load( json_if )
             segdict['metadata'].update( {'created': str(datetime.now().isoformat('T','seconds')), 'creator': __file__ })
             if args.comment:

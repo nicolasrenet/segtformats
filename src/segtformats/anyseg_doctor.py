@@ -45,7 +45,7 @@ def main():
         segdict, segmentation_format = sgf.anyseg_to_dict( file_path )
 
         if not segdict:
-            print(f"Could not parse a dictionary from {segfile_path}. Skipping.")
+            print(f"Could not parse a dictionary from {file_path}. Skipping.")
             continue
 
         if args.diagnose and not args.repair:
