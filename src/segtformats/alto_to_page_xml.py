@@ -4,12 +4,10 @@ ALTO → Page conversion tool with embedded XSL stylesheet.
 """
 
 import sys
+import argparse
 import re
 from pathlib import Path
 
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvPositional, FargvChoice
 from . import segtformats as sgf
 from . import set_logging_level, logger
 
@@ -17,17 +15,15 @@ if __name__ == '__main__':
     main()
 
 def main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('file_paths', nargs='+', help="Input files in ALTO format.")
+    parser.add_argument('--out', choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
+    parser.add_argument('--input_suffix', default='.xml')
+    parser.add_argument('--output_suffix', default='.xml')
+    parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
+    parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
 
-    p = {
-         'file_paths': FargvPositional(default=[], description="Input file (ALTO)."),
-         'out': FargvChoice(['','auto'], description="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output."),
-         'input_suffix': ('.xml', "Input file suffix."),
-         'output_suffix': ('.xml', "Output file suffix."),
-         'overwrite_existing': (False, "Overwrite an existing output file."),
-         "verbosity": FargvChoice(['2','0','1','3'], description="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)"),
-    }
-
-    args, _ = fargv.parse( p )
+    args = parser.parse_args()
 
     set_logging_level( int(args.verbosity) )
 

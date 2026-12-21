@@ -37,14 +37,10 @@ Eg.::
 """
 import os
 import sys
+import argparse
 import tty
 import termios
 from pathlib import Path
-
-
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvChoice, FargvVariadic
 
 from . import segtformats as sgf
 
@@ -53,14 +49,13 @@ if __name__ == '__main__':
 
 def main():
 
-    p = {
-        "file_paths": FargvVariadic([], description="Input file (JSON, Page, Alto)."),
-        "lines": FargvChoice(['1','2','0'], description="0=lines omitted, 1=lines within region limits, 2=lines within canvas limits."),
-        "scale": (1.0, "Factor to be applied to the default scale."),
-        "repair": (False, "Try repairing a faulty segmentation before rendition (file is not modified)."),
-        "diagnose": (False, "Run a diagnosis, scanning for potential issues."),
-        "text": (False, "Display text, if present."),
-    }   
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("file_paths", nargs='+', help="Input file (JSON, Page, Alto).")
+    parser.add_argument("--lines", choices=[0,1,2], default=1, help="0=lines omitted, 1=lines within region limits (default), 2=lines within canvas limits.")
+    parser.add_argument("--scale", type=float, default=1.0, help="Factor to be applied to the default scale.")
+    parser.add_argument("--repair", action='store_true', help="Try repairing a faulty segmentation before rendition (file is not modified).")
+    parser.add_argument("--diagnose", action='store_true', help="Run a diagnosis, scanning for potential issues.")
+    parser.add_argument("--text", action='store_true', help="Display text, if present.")
 
     bold_start, bold_end = '\033[1m', '\033[0m'
     help_msg = f"""
@@ -78,7 +73,7 @@ def main():
     """
 
 
-    args, _ = fargv.parse( p )
+    args = parser.parse_args()
     if not args.file_paths:
         print("Input file name expected! Abort.")
         return 1

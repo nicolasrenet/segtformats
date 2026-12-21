@@ -10,14 +10,11 @@ Read a JSON segmentation file, with a choice of options:
 """
 
 import sys
+import argparse
 import json
 import re
 from datetime import datetime
 from pathlib import Path
-
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvPositional, FargvChoice
 
 from . import segtformats as sgf
 from . import set_logging_level, logger
@@ -28,21 +25,21 @@ if __name__ == '__main__':
 
 def main():
 
-    p = {
-        'file_paths': FargvPositional(default=[], description="Input file (JSON)."),
-        'out': FargvChoice(['','auto'], description="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output."),
-        'input_suffix': '.lines.pred.json',
-        'output_suffix': '.json', 
-        'overwrite_existing': (False, "Overwrite an existing output file."),
-        'drop_transcription': (False, "Remove line transcription, if it exists."),
-        'repair': (True, "Repair a faulty dictionary: re-assign lines to their proper regions; expand regions to include every pixel of the line polygon."),
-        'diagnose': (False, "Run a diagnosis, scanning for potential issues."),
-        #'delete_line_features': FargvPositional(default=[], description="Line items to be removed (use with caution!)"),
-        'verbosity': FargvChoice(['2','0','1','3'], description="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)"),
-        "comment": ('',"A text string to be added to the <Comments> elt."),
-    }
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('file_paths', nargs='+', help="Input files (JSON).")
+    parser.add_argument('--out', choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
+    parser.add_argument('--input_suffix', default='.lines.pred.json')
+    parser.add_argument('--output_suffix', default='.json')
+    parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
+    parser.add_argument('--drop_transcription', action='store_true', help="Drop text content from the line, if it exists")
+    parser.add_argument('--comment', type=str, default='', help="A text string to be added to the <comment> elt.")
+    parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
+    parser.add_argument('--repair', action='store_true', help="Repair a faulty dictionary (reassign lines to regions, fix region bounding boxes")
+    parser.add_argument('--diagnose', action='store_true', help="If True, just detect potential issues with the segmentation data")
+    parser.add_argument('--validate', action='store_true', help="Validate against a JSON schema.")
 
-    args, _ = fargv.parse( p )
+
+    args=parser.parse_args()
 
     set_logging_level( int(args.verbosity) )
 

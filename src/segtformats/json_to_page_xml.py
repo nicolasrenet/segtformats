@@ -5,14 +5,12 @@ Script for JSON -> PageXML conversion.
 """
 
 import sys
+import argparse
 import json
 import re
 from pathlib import Path
 from datetime import datetime
 
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvChoice, FargvPositional
 
 from . import segtformats as sgf
 from . import set_logging_level, logger
@@ -22,21 +20,19 @@ if __name__ == '__main__':
     main()
 
 def main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('file_paths', nargs='+', help="Input files in ALTO format.")
+    parser.add_argument('--out', choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
+    parser.add_argument('--input_suffix', default='.json')
+    parser.add_argument('--output_suffix', default='.xml')
+    parser.add_argument('--drop_transcription', action='store_true', help="Drop text content from the line, if it exists")
+    parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
+    parser.add_argument('--comment', type=str, default='', help="A text string to be added to the <comment> elt.")
+    parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
 
-    p = {
-        'file_paths': FargvPositional(default=[]),
-        'out': FargvChoice(['','auto'], description="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output."),
-        'input_suffix': ('.json', "Input file suffix."),
-        'output_suffix': ('.xml', "Output file suffix; if empty, write on standard output"),
-        'with_transcription': (True, "Extract line transcription, if it exists"),
-        'overwrite_existing': (False, "Overwrite an existing output file."),
-        'comment': ('',"A text string to be added to the <Comments> elt."),
-        'verbosity': FargvChoice(['2','0','1','3'], description="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)"),
-    }
+    args=parser.parse_args()
 
-    args, _ = fargv.parse( p )
-
-    set_logging_level( int(args.verbosity) ) 
+    set_logging_level( args.verbosity ) 
 
     for file_path in args.file_paths:
         file_path=Path( file_path )

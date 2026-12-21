@@ -6,13 +6,11 @@
 #
 
 import sys
+import argparse
 from pathlib import Path
 import json
 import re
 
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvChoice, FargvPositional
 
 from . import segtformats as sgf
 from . import set_logging_level, logger
@@ -21,22 +19,22 @@ if __name__ == '__main__':
     main()
 
 def main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('file_paths', nargs='+', help="A JSON line segmentation file (e.g <prefix>.lines.pred.json).")
+    parser.add_argument('--out', choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
+    parser.add_argument('--input_suffix', type=str, default='', help="If empty, input file's suffix is determined by output format (.json or .xml)")
+    parser.add_argument('--output_suffix', type=str, default='', help="If empty, output file's suffix is determined by output format (.json or .xml)")
+    parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
+    parser.add_argument('--comment', type=str, default='', help="A text string to be added to the <comment> elt.")
+    parser.add_argument('--repair', action='store_true', help="Repair a faulty dictionary (reassign lines to regions, fix region bounding boxes")
+    parser.add_argument('--validate', action='store_true', help="Validate against a JSON schema.")
+    parser.add_argument('--omit_diagnosis', action='store_true', help="If True, skip a diagnosis first pass, that detects potential issues with the segmentation data")
+    parser.add_argument('--output_format', choices=['auto', 'json', 'page'], default='auto', help="Output format; if 'auto', same as detected input format.)")
+    parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
 
-    p = {
-        "file_paths": FargvPositional(default=[], description="A JSON line segmentation file (e.g <prefix>.lines.pred.json)."),
-        'out': FargvChoice(['','auto'], description="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output."),
-        "output_suffix": ('',"If empty, output file's suffix is determined by output format (.json or .xml)"),
-        "input_suffix": ('',"If empty, input file's suffix is determined by detected input format (.json or .xml)"),
-        "overwrite_existing": (False, "Do not overwrite existing output file"),
-        "repair": (False, "If True, fix semantic errors in the segmentation (line-to-region assignment, region boundaries)."),
-        "diagnose": (True, "If True, detect potential issue with the segmentation data, with a dry-run of json_doctor."),
-        "validate": False,
-        "output_format": FargvChoice(['auto', 'json', 'page'], description="Output format; if empty, same as detected input format.)"),
-        "verbosity": FargvChoice(['2','0','1','3'], description="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)"),
-    }
-    args, _ = fargv.parse( p )
+    args = parser.parse_args()
 
-    set_logging_level( int(args.verbosity) )
+    set_logging_level( args.verbosity )
 
     format_to_suffix = { sgf.SegFormat.PAGE: '.xml', sgf.SegFormat.ALTO: '.xml', sgf.SegFormat.JSON: '.json' }
     for file_path in args.file_paths:

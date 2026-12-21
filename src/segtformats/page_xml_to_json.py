@@ -4,14 +4,12 @@ PageXML -> JSON conversion.
 """
 
 import sys
+import argparse
 import json
 import re
 from pathlib import Path
 from typing import Union, Any
 
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvPositional, FargvChoice
 from jsonschema import validate
 
 from . import segtformats as sgf
@@ -24,22 +22,21 @@ if __name__ == '__main__':
 
 def main():
 
-    p = {
-        'file_paths': FargvPositional(default=[]),
-        'out': FargvChoice(['','auto'], description="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output."),
-        'input_suffix': '.xml',
-        'output_suffix': '.json',
-        'get_text': (True, "Extract text content of the line, if it exists"),
-        'overwrite_existing': (False, "Overwrite an existing file."),
-        'comment': ('',"A text string to be added to the <Comments> elt."),
-        'verbosity': FargvChoice(['2','0','1','3'], description="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)"),
-        "repair": (False, "Repair a faulty dictionary (reassign lines to regions, fix region bounding boxes"),
-        "validate": (False, "Validate against a JSON schema."),
-    }
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('file_paths', nargs='+', help="Input files (PageXML)")
+    parser.add_argument('--out', type=str, choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
+    parser.add_argument('--input_suffix', default='.xml')
+    parser.add_argument('--output_suffix', default='.json')
+    parser.add_argument('--drop_transcription', action='store_true', help="Drop text content from the line, if it exists")
+    parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
+    parser.add_argument('--comment', type=str, default='', help="A text string to be added to the <comment> elt."),
+    parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
+    parser.add_argument('--repair', action='store_true', help="Repair a faulty dictionary (reassign lines to regions, fix region bounding boxes")
+    parser.add_argument('--validate', action='store_true', help="Validate against a JSON schema.")
 
-    args, _ = fargv.parse( p )
+    args = parser.parse_args()
 
-    set_logging_level( int(args.verbosity) )
+    set_logging_level( args.verbosity )
 
     for file_path in args.file_paths:
 

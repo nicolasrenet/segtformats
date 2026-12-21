@@ -4,13 +4,11 @@ Alto -> JSON conversion.
 """
 
 import sys
+import argparse
 import json
 import re
 from pathlib import Path
 
-import fargv
-fargv.util.verbosity=1 # for --help to display option descriptions
-from fargv import FargvPositional, FargvChoice
 from jsonschema import validate
 
 from . import segtformats as sgf
@@ -22,21 +20,21 @@ if __name__ == '__main__':
 
 def main():
 
-    p = {
-        'file_paths': FargvPositional(default=[]),
-        'out': FargvChoice(['','auto'], description="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output."),
-        'input_suffix': '.xml',
-        'output_suffix': '.json',
-        'overwrite_existing': (False, "Overwrite an existing file."),
-        "comment": ('',"A text string to be added to the <Comments> elt."),
-        "verbosity": FargvChoice(['2','0','1','3'], description="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)"),
-        "repair": (False, "Repair a faulty dictionary (reassign lines to regions, fix region bounding boxes"),
-        "validate": (False, "Validate against a JSON schema."),
-    }
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    args, _ = fargv.parse( p )
+    parser.add_argument('file_paths', nargs='+', help="Input files in ALTO format.")
+    parser.add_argument('--out', choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
+    parser.add_argument('--input_suffix', default='.xml')
+    parser.add_argument('--output_suffix', default='.json')
+    parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
+    parser.add_argument('--comment', type=str, default='', help="A text string to be added to the <comment> elt.")
+    parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
+    parser.add_argument('--repair', action='store_true', help="Repair a faulty dictionary (reassign lines to regions, fix region bounding boxes")
+    parser.add_argument('--validate', action='store_true', help="Validate against a JSON schema.")
 
-    set_logging_level( int(args.verbosity) )
+    args = parser.parse_args()
+
+    set_logging_level( args.verbosity )
 
     for file_path in args.file_paths:
 
@@ -65,7 +63,7 @@ def main():
             logger.debug(f"Output file = {out_path}")
 
 
-        if not args.overwrite_existing and Path(out_path.exists():
+        if not args.overwrite_existing and Path(out_path.exists()):
             logger.info("File {} exists: skipping.".format( out_path ))
             continue
         with open(out_path, 'w') as json_outf:
