@@ -1,4 +1,3 @@
-fargv
 jsonschema
 numpy
 shapely
