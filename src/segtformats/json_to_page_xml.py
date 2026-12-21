@@ -46,7 +46,7 @@ def main():
                 segdict['metadata']['comments']=args.comment
 
             if not args.out:
-                sgf.page_xml_from_segmentation_dict( segdict, '', with_text=args.with_transcription )
+                sgf.page_xml_from_segmentation_dict( segdict, '', with_text=(not args.drop_transcription) )
                 continue
 
             out_path = ''

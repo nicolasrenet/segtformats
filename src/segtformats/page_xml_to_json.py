@@ -27,7 +27,7 @@ def main():
     parser.add_argument('--out', type=str, choices=['','auto'], default='', help="Set to 'auto' for output to filename <input stem>.<output_suffix>; leave empty for standard output.")
     parser.add_argument('--input_suffix', default='.xml')
     parser.add_argument('--output_suffix', default='.json')
-    parser.add_argument('--drop_transcription', action='store_true', help="Drop text content from the line, if it exists")
+    parser.add_argument('--drop_transcription', action='store_true', help="Drop text content from the line, if it exists.")
     parser.add_argument('--overwrite_existing', action='store_true', help="Overwrite an existing file.")
     parser.add_argument('--comment', type=str, default='', help="A text string to be added to the <comment> elt."),
     parser.add_argument('--verbosity', choices=[0,1,2,3], default=2, help="Verbosity levels: 0 (quiet), 1 (WARNING), 2 (INFO-default), 3 (DEBUG)")
@@ -46,7 +46,7 @@ def main():
         if input_format != sgf.SegFormat.PAGE:
             logger.error(f"File is not a PAGE file (format={input_format}): skipping.")
             continue
-        segdict = sgf.segmentation_dict_from_page_xml( file_path, get_text=args.get_text )
+        segdict = sgf.segmentation_dict_from_page_xml( file_path, get_text=(not args.drop_transcription) )
 
         if args.repair:
             segdict = sgf.json_doctor( segdict, verbose=(True if int(args.verbosity) >= 3 else False) )
